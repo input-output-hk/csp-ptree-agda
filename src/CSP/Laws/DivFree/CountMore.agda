@@ -240,6 +240,10 @@ DpW-mono le d tr = ≤-trans (d tr) (+-monoˡ-≤ _ le)
 DpW-Ret : {n : ℕ} {w : Event → ℕ} {x : R} → DpW n w (Ret x)
 DpW-Ret tr = ≤-trans (Dp-Ret tr) z≤n
 
+-- Stop has zero weighted depth for every weight function.
+DpW-Stop : {n : ℕ} {w : Event → ℕ} → DpW n w (Stop {R = R})
+DpW-Stop tr = ≤-trans (Dp-Stop tr) z≤n
+
 -- a prefix adds one, and the event's weight is credited to the continuation
 DpW-⟶ : {n : ℕ} {w : Event → ℕ} {A : Set ℓ} (e : E A) {P : A → PTree E (ExtI E) R}
       → (∀ x → DpW (n + w (evLabel A e x)) w (P x)) → DpW (suc n) w (e ⟶ P)
@@ -510,6 +514,15 @@ pch-tr (⟹-τ (sSil ()) _)
 pch-tr (⟹-τ (sTau refl ()) _)
 pch-tr (⟹-ev (sRet ()) _)
 pch-tr (⟹-ev {e = evl x} st rest)  = inj₂ (x , _ , _ , st , refl , rest)
+
+-- Every menu trace starts with an admitted event and an admitted continuation.
+AllT-pchoice : ∀ {ℓr} {R : Set ℓr} {v : (at : AnyTypes E) → ContinueType at (Maybe (PTree E (ExtI E) R))}
+                {P : Event → Set}
+              → (∀ {x t′} → pchoice v ─[ ev (evl x) ]─► t′ → P x × AllT P t′)
+              → AllT P (pchoice v)
+AllT-pchoice f tr with pch-tr tr
+... | inj₁ refl = []
+... | inj₂ (_ , _ , _ , st , refl , rest) = proj₁ (f st) ∷ proj₂ (f st) rest
 
 -- a menu: every step's continuation meets the post-condition shifted by the step's event
 Post-pchoice : ∀ {ℓr} {R : Set ℓr} {v : (at : AnyTypes E) → ContinueType at (Maybe (PTree E (ExtI E) R))}

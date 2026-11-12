@@ -189,6 +189,14 @@ Dp-Ret tr with Ret-tr tr
 ... | inj₁ refl = z≤n
 ... | inj₂ refl = z≤n
 
+-- Stop has no visible steps, so its visible depth is zero.
+Dp-Stop : Dp 0 (Stop {R = R})
+Dp-Stop ⟹-refl = z≤n
+Dp-Stop (⟹-τ (sSil ()) _)
+Dp-Stop (⟹-τ (sTau refl ()) _)
+Dp-Stop (⟹-ev (sRet ()) _)
+Dp-Stop (⟹-ev (sVis refl ()) _)
+
 -- a prefix adds one
 Dp-⟶ : {n : ℕ} {A : Set ℓ} (e : E A) {P : A → PTree E (ExtI E) R}
      → (∀ x → Dp n (P x)) → Dp (suc n) (e ⟶ P)
