@@ -478,7 +478,11 @@ pb-refuse→pbdiv (_ , noff) = (λ _ _ → refl) , λ e Xe off → noff e Xe (pb
 ------------------------------------------------------------------------------------
 
 q3-refines-q2 : Q3 F.⊑F Q2
-q3-refines-q2 s X (P' , run , ref) with q2-run run
+proj₁ q3-refines-q2 s (_ , run) with q2-run run
+... | inj₁ (refl , _) = Q3 , F.⟹-refl
+... | inj₂ (inj₁ (refl , _)) = STOP , F.⟹-τ q3-τq1 (F.⟹-ev q1-a F.⟹-refl)
+... | inj₂ (inj₂ (refl , _)) = STOP , F.⟹-τ q3-τq1 (F.⟹-ev q1-b F.⟹-refl)
+proj₂ q3-refines-q2 s X (P' , run , ref) with q2-run run
 ... | inj₁ (refl , inj₁ refl) = ⊥-elim (q2-not-stable (proj₁ ref))
 ... | inj₁ (refl , inj₂ (inj₁ refl)) = STOP , F.⟹-τ q3-τstop F.⟹-refl , stop-refuses
 ... | inj₁ (refl , inj₂ (inj₂ refl)) = STOP , F.⟹-τ q3-τstop F.⟹-refl , stop-refuses
@@ -496,7 +500,11 @@ q3-refines-q2 s X (P' , run , ref) with q2-run run
 ------------------------------------------------------------------------------------
 
 q2-refines-q1 : Q2 F.⊑F Q1
-q2-refines-q1 s X (P' , run , ref) with q1-run run
+proj₁ q2-refines-q1 s (_ , run) with q1-run run
+... | inj₁ (refl , _) = Q2 , F.⟹-refl
+... | inj₂ (inj₁ (refl , _)) = STOP , F.⟹-τ q2-τa (F.⟹-ev pa-a F.⟹-refl)
+... | inj₂ (inj₂ (refl , _)) = STOP , F.⟹-τ q2-τb (F.⟹-ev pb-b F.⟹-refl)
+proj₂ q2-refines-q1 s X (P' , run , ref) with q1-run run
 ... | inj₁ (refl , refl) = Pa , F.⟹-τ q2-τa F.⟹-refl , q1-refuse→pa ref
 ... | inj₂ (inj₁ (refl , refl)) =
       STOP , F.⟹-τ q2-τa (F.⟹-ev pa-a F.⟹-refl) , stop-refuses
@@ -525,7 +533,7 @@ q3div-refines-div : Q3⊓DIV FD.⊑FD DIV
 q3div-refines-div = fbot , div-prepend-τ q3div-τdiv
   where
   -- both a failure and a divergence of DIV survive the extra τ
-  fbot : Q3⊓DIV FD.⊑F⊥ DIV
+  fbot : Q3⊓DIV FD.⊇F⊥ DIV
   fbot (inj₁ (P' , run , ref)) = inj₁ (P' , F.⟹-τ q3div-τdiv run , ref)
   fbot (inj₂ dv)               = inj₂ (div-prepend-τ q3div-τdiv dv)
 
@@ -550,7 +558,11 @@ div-refines-q3div = (λ _ → inj₂ DIV-divergence-any) , (λ _ → DIV-diverge
 ------------------------------------------------------------------------------------
 
 q2-refines-q4 : Q2 F.⊑F Q4
-q2-refines-q4 s X (P' , run , ref) with q4-run run
+proj₁ q2-refines-q4 s (_ , run) with q4-run run
+... | inj₁ (refl , _) = Q2 , F.⟹-refl
+... | inj₂ (inj₁ (refl , _)) = STOP , F.⟹-τ q2-τa (F.⟹-ev pa-a F.⟹-refl)
+... | inj₂ (inj₂ (refl , _)) = STOP , F.⟹-τ q2-τb (F.⟹-ev pb-b F.⟹-refl)
+proj₂ q2-refines-q4 s X (P' , run , ref) with q4-run run
 ... | inj₁ (refl , inj₁ refl) = ⊥-elim (q4-not-stable (proj₁ ref))
 ... | inj₁ (refl , inj₂ (inj₁ refl)) = Pa , F.⟹-τ q2-τa F.⟹-refl , ref
 ... | inj₁ (refl , inj₂ (inj₂ refl)) = Pb , F.⟹-τ q2-τb F.⟹-refl , pbdiv-refuse→pb ref
@@ -576,7 +588,7 @@ q4-nofail-b (P' , run , ref) with q4-run run
 
 -- the two witnesses refute the reverse failures refinement
 q4-not-refines-q2 : ¬ (Q4 F.⊑F Q2)
-q4-not-refines-q2 ref = q4-nofail-b (ref (bEv ∷ []) allEv q2-fail-b)
+q4-not-refines-q2 (_ , ref) = q4-nofail-b (ref (bEv ∷ []) allEv q2-fail-b)
 
 ------------------------------------------------------------------------------------
 -- §B.6  assert Q4 [FD= Q2 — TRUE, and assert Q2 [FD= Q4 — FALSE.
@@ -600,7 +612,7 @@ q4-refines-q2-fd = fbot , λ dv → ⊥-elim (q2-noDivs dv)
   where
   -- Q2's failures are matched by Q4's own failures, except the one after <b>, which
   -- is matched by Q4's divergence there; Q2 contributes no divergences at all
-  fbot : Q4 FD.⊑F⊥ Q2
+  fbot : Q4 FD.⊇F⊥ Q2
   fbot (inj₂ dv) = ⊥-elim (q2-noDivs dv)
   fbot (inj₁ (P' , run , ref)) with q2-run run
   ... | inj₁ (refl , inj₁ refl) = ⊥-elim (q2-not-stable (proj₁ ref))

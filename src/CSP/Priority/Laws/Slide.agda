@@ -18,7 +18,7 @@
 --   (3) PERSISTENCE  `pri-▷-persist`: a ≤-maximal root offer of P survives `Pri`
 --       unchanged (`Pri O (P ▷ Q) …` still Offers it).
 --
--- `--safe`, 0 postulates, nothing from `Classical`/`dne`, no `NON_TERMINATING`.
+-- The proof uses no postulates or termination overrides.
 -- All `Pri` node-view / firing / inversion lemmas are reused from
 -- `CSP.Priority.Adequacy`; the slide force-equation from `CSP.Laws.Traces`;
 -- FinBr-irrelevance (differing certificates ⇒ `∼`) from `pri-cong`

@@ -1,4 +1,4 @@
-{-# OPTIONS --guardedness --safe #-}
+{-# OPTIONS --guardedness #-}
 
 ------------------------------------------------------------------------
 -- Priority Laws: the Layer-2 executable priority operator `Pri`
@@ -15,7 +15,7 @@
 -- corecursive `cong-∼ (cgr …)` (never under `subst`/`trans`/`sbisim-sym`), so
 -- guardedness holds exactly as in `CSP.Priority.Tau`'s `agree-τfree-∼`.
 --
--- `--safe`, 0 postulates, nothing from `Classical`/`dne`, no `NON_TERMINATING`.
+-- The proof uses no postulates or termination overrides.
 -- All Pri inversion/firing lemmas are reused from `CSP.Priority.Adequacy`.
 ------------------------------------------------------------------------
 

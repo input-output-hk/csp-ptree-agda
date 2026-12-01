@@ -883,7 +883,7 @@ F2-fail = F2 , F2-run , F2-stable
 
 -- LHS [F= RHS(ND2) is FALSE: RHS(ND2) refuses a after ⟨a⟩, LHS never does
 lazic-ND2 : ¬ (LHS ⊑F RHS ND2p)
-lazic-ND2 ref = lhs-no-fail-a (ref (evA ∷ []) ⟦a⟧ F2-fail)
+lazic-ND2 (_ , ref) = lhs-no-fail-a (ref (evA ∷ []) ⟦a⟧ F2-fail)
 
 -- the state RHS(ND) reaches after ⟨a,a⟩ with both copies committed the SAME way is
 -- irrelevant; what matters is that they may commit DIFFERENTLY.  ND's `a` reaches the
@@ -954,7 +954,7 @@ FN-fail = FN , FN-run , FN-stable
 
 -- LHS [F= RHS(ND) is FALSE: RHS(ND) refuses b after ⟨a,a,b⟩, LHS never does
 lazic-ND : ¬ (LHS ⊑F RHS NDp)
-lazic-ND ref = lhs-no-fail-aab (ref (evA ∷ evA ∷ evB ∷ []) ⟦b⟧ FN-fail)
+lazic-ND (_ , ref) = lhs-no-fail-aab (ref (evA ∷ evA ∷ evB ∷ []) ⟦b⟧ FN-fail)
 
 ------------------------------------------------------------------------------------
 -- §B-lazic-pos.  LHS [F= RHS(D) is TRUE.
@@ -1450,9 +1450,11 @@ sim-run sim (⟹-ev step rest) with sim-ev sim step
 ... | L′ , lr , sim′ with sim-run sim′ rest
 ...   | L″ , lr′ , sim″ = L″ , ⟹-preev lr lr′ , sim″
 
--- LHS [F= RHS(D): every failure of the harness is a failure of the specification
+-- LHS [F= RHS(D): the simulation matches every harness trace and stable failure
 lazic-D : LHS ⊑F RHS (DP qD)
-lazic-D s X (P′ , run , rf) with sim-run (simE qD) run
+proj₁ lazic-D s (_ , run) with sim-run (simE qD) run
+... | L′ , lr , _ = L′ , lr
+proj₂ lazic-D s X (P′ , run , rf) with sim-run (simE qD) run
 ... | L′ , lr , sim′ with sim-ref sim′ rf
 ...   | L″ , lr′ , rf′ = L″ , ⟹-postτ lr lr′ , rf′
 

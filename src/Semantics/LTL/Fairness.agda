@@ -51,7 +51,7 @@ open import Semantics.LTS       {ℓ} {ℓe} {ℓi} {E} {I} using (Event; Event�
 open import Semantics.WeakBisim {ℓ} {ℓe} {ℓi} {E} {I} using (_═[_]═►_)
 open import Semantics.LTL.Traces_Based {ℓ} {ℓe} {ℓi} {E} {I}
   using ( Trace; Frame; step; done; stuck; div
-        ; FramePred; frameState; frameOf; drop
+        ; LTLᵗ; FramePred; frameState; frameOf; drop; tail; tailIdx
         ; atom; ⟦_⟧; ◇ᵗ; ◇ᵗ-now; ◇ᵗ-later; F_; F⇒◇ᵗ; ◇ᵗ⇒F )
 
 ------------------------------------------------------------
@@ -147,3 +147,38 @@ Fires-mono sub (step _ (√ _))   (lift ())
 Fires-mono sub (done _ _) (lift ())
 Fires-mono sub (stuck _)  (lift ())
 Fires-mono sub (div _)    (lift ())
+
+-- Chain a durable prerequisite to a fact at the actual successor of a fair action.
+-- The context may carry the other service obligations needed by the next stage.
+module FairStage {ℓr ℓc ℓp ℓq ℓs} {R : Set ℓr}
+  (C : Event → Set ℓc) (P : PTree E I R → Set ℓp) (Q : PTree E I R → Set ℓq)
+  (Context : ∀ {p} → Trace R p → Set ℓs)
+  (persist : ∀ {p} (tr : Trace R p) → P p → P (tailIdx tr))
+  (shift : ∀ {p} (tr : Trace R p) → Context tr → Context (tail tr))
+  (effect : ∀ {p q} (e : Event) → p ═[ ev (evl e) ]═► q → C e → P p → Q q)
+  where
+
+  -- Follow the finite firing witness, passing the successor fact to the continuation.
+  follow : ∀ {ℓa p} {goal : LTLᵗ ℓa R} (tr : Trace R p) → P p → Context tr →
+           ◇ᵗ (atom (Fires C)) tr →
+           (∀ {q} (z : Trace R q) → Q q → Context z → ◇ᵗ goal z) → ◇ᵗ goal tr
+  follow tr@(step {e = evl e} st _) x ctx (◇ᵗ-now fires) cont =
+    ◇ᵗ-later (cont (tail tr) (effect e st fires x) (shift tr ctx))
+  follow (step {e = √ _} _ _) _ _ (◇ᵗ-now (lift ())) _
+  follow (done _) _ _ (◇ᵗ-now (lift ())) _
+  follow (stuck _) _ _ (◇ᵗ-now (lift ())) _
+  follow (div _) _ _ (◇ᵗ-now (lift ())) _
+  follow tr x ctx (◇ᵗ-later later) cont =
+    ◇ᵗ-later (follow (tail tr) (persist tr x) (shift tr ctx) later cont)
+
+  -- Durability supplies enabledness at every suffix required by weak fairness.
+  progress : ∀ {ℓa p} {goal : LTLᵗ ℓa R} →
+             (∀ {q} (z : Trace R q) → P q → enabledAt C z zero) →
+             (tr : Trace R p) → P p → Context tr → Fair C tr →
+             (∀ {q} (z : Trace R q) → Q q → Context z → ◇ᵗ goal z) → ◇ᵗ goal tr
+  progress ready tr x ctx fair = follow tr x ctx (fairForces◇ tr fair (enabled tr x))
+    where
+    -- Iterate the one-step durability proof down the same trace.
+    enabled : ∀ {q} (z : Trace R q) → P q → ∀ k → enabledAt C z k
+    enabled z y zero = ready z y
+    enabled z y (suc k) = enabled (tail z) (persist z y) k
