@@ -1,0 +1,55 @@
+name: Agda typecheck
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: agda/agda-stdlib
+          ref: v2.3
+          path: .ci/stdlib
+
+      - uses: actions/checkout@v4
+        with:
+          repository: agda/agda-stdlib-classes
+          ref: e732956fb01eb616bb3429f290d9434f4ab59b6a
+          path: .ci/classes
+
+      - name: Install Agda 2.8.0 and register libraries
+        run: |
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 3 -o agda.tar.xz \
+            https://github.com/agda/agda/releases/download/v2.8.0/Agda-v2.8.0-linux.tar.xz
+          echo '824081b8dcbe431289a50ac6bd83e451f390c51c3884ac7a8c4a5c0df2632faf  agda.tar.xz' | sha256sum --check
+          mkdir -p agda-bin
+          tar -xJf agda.tar.xz -C agda-bin agda
+          ./agda-bin/agda --version
+          echo "$RUNNER_TEMP/agda-bin" >> "$GITHUB_PATH"
+          mkdir -p "$RUNNER_TEMP/agda-config"
+          printf '%s\n' "$GITHUB_WORKSPACE/.ci/stdlib/standard-library.agda-lib" \
+            "$GITHUB_WORKSPACE/.ci/classes/agda-stdlib-classes.agda-lib" > "$RUNNER_TEMP/agda-config/libraries"
+          echo "AGDA_DIR=$RUNNER_TEMP/agda-config" >> "$GITHUB_ENV"
+
+      - name: Typecheck all Agda modules
+        shell: bash
+        run: |
+          git ls-files -z -- '*.agda' '*.lagda' '*.lagda.*' > "$RUNNER_TEMP/agda-sources"
+          test -s "$RUNNER_TEMP/agda-sources"
+          failed=()
+          while IFS= read -r -d '' source; do
+            if ! agda "./$source"; then
+              failed+=("$source")
+            fi
+          done < "$RUNNER_TEMP/agda-sources"
+          if (( ${#failed[@]} )); then
+            printf 'Failed to typecheck: %s\n' "${failed[@]}"
+            exit 1
+          fi
